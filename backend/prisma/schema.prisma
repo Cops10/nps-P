@@ -1,0 +1,195 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  role      Role     @default(LEARNER)
+  bio       String?
+  avatarUrl String?
+  isActive  Boolean  @default(true)
+  deletedAt DateTime?
+
+  creatorProfile    CreatorProfile?
+  universityProfile UniversityProfile?
+  enrollments       Enrollment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  LEARNER
+  CREATOR
+  UNIVERSITY
+  ADMIN
+}
+
+model CreatorProfile {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  displayName String
+  bio         String?
+  avatarUrl   String?
+  bannerUrl   String?
+  websiteUrl  String?
+
+  domains   Domain[]
+  resources Resource[]
+  courses   Course[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model UniversityProfile {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  name         String
+  description  String?
+  logoUrl      String?
+  websiteUrl   String?
+  contactEmail String?
+  isVerified   Boolean  @default(false)
+
+  domains   Domain[]
+  resources Resource[]
+  courses   Course[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Domain {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  description String?
+
+  creators     CreatorProfile[]
+  universities UniversityProfile[]
+  courses      Course[]
+  resources    Resource[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum ResourceType {
+  VIDEO
+  PDF
+  QUIZ
+}
+
+enum CourseType {
+  PAID_CREATOR
+  FREE_UNIVERSITY
+}
+
+model Resource {
+  id              String        @id @default(uuid())
+  title           String
+  description     String?
+  type            ResourceType
+  url             String
+  durationSeconds Int?
+  thumbnailUrl    String?
+
+  creatorProfileId    String?
+  creatorProfile      CreatorProfile? @relation(fields: [creatorProfileId], references: [id])
+  universityProfileId String?
+  universityProfile   UniversityProfile? @relation(fields: [universityProfileId], references: [id])
+
+  domains     Domain[]
+  courseItems CourseResource[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Course {
+  id          String      @id @default(uuid())
+  slug        String      @unique
+  title       String
+  description String?
+  type        CourseType
+  priceCents  Int?
+  currency    String?     @default("EUR")
+  isPublished Boolean     @default(false)
+
+  creatorProfileId    String?
+  creatorProfile      CreatorProfile?    @relation(fields: [creatorProfileId], references: [id])
+  universityProfileId String?
+  universityProfile   UniversityProfile? @relation(fields: [universityProfileId], references: [id])
+
+  domains     Domain[]
+  items       CourseResource[]
+  enrollments Enrollment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CourseResource {
+  id         String   @id @default(uuid())
+  courseId   String
+  resourceId String
+  orderIndex Int
+  isOptional Boolean  @default(false)
+
+  course   Course   @relation(fields: [courseId], references: [id])
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  enrollments EnrollmentResourceProgress[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([courseId, resourceId])
+  @@unique([courseId, orderIndex])
+}
+
+model Enrollment {
+  id        String   @id @default(uuid())
+  userId    String
+  courseId  String
+  enrolledAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  resourceProgress EnrollmentResourceProgress[]
+
+  @@unique([userId, courseId])
+}
+
+model EnrollmentResourceProgress {
+  id               String   @id @default(uuid())
+  enrollmentId     String
+  courseResourceId String
+  completedAt      DateTime?
+  score            Int?     // Pour les quiz
+
+  enrollment     Enrollment     @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  courseResource CourseResource @relation(fields: [courseResourceId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, courseResourceId])
+}

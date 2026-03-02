@@ -1,0 +1,34 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: p-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nps_p
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - '5432:5432'
+    volumes:
+      - p-postgres-data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: p-backend
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/nps_p
+      JWT_SECRET: change_me_in_prod
+      PORT: 3000
+    ports:
+      - '3000:3000'
+    restart: unless-stopped
+
+volumes:
+  p-postgres-data:
+
