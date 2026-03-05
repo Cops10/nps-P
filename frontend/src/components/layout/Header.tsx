@@ -1,13 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Logo } from "./Logo";
 import { Button } from "@/components/ui/Button";
+import { AuthModal } from "@/components/auth/AuthModal";
 import type { AuthUser } from "@/lib/types/user";
-import { logout } from "@/lib/auth/api";
 
-export function Header({ user }: { user: AuthUser | null }) {
+export function Header({ 
+  user, 
+  onLogout 
+}: { 
+  user: AuthUser | null;
+  onLogout?: () => void;
+}) {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<"login" | "register">("login");
+
+  const openLoginModal = () => {
+    setModalMode("login");
+    setIsModalOpen(true);
+  };
+
+  const openRegisterModal = () => {
+    setModalMode("register");
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => setIsModalOpen(false);
+
+  const switchToRegister = () => setModalMode("register");
+  const switchToLogin = () => setModalMode("login");
   return (
     <motion.header
       initial={{ y: -20, opacity: 0 }}
@@ -28,26 +52,29 @@ export function Header({ user }: { user: AuthUser | null }) {
               <span className="hidden sm:inline text-sm text-slate-500 max-w-[120px] truncate">
                 {user.email}
               </span>
-              <Button variant="ghost" size="sm" onClick={() => logout()}>
+              <Button variant="ghost" size="sm" onClick={onLogout}>
                 Déconnexion
               </Button>
             </>
           ) : (
             <>
-              <Link href="/login">
-                <Button variant="ghost" size="sm">
-                  Connexion
-                </Button>
-              </Link>
-              <Link href="/register">
-                <Button variant="primary" size="sm">
-                  Créer un compte
-                </Button>
-              </Link>
+              <Button variant="ghost" size="sm" onClick={openLoginModal}>
+                Connexion
+              </Button>
+              <Button variant="default" size="sm" onClick={openRegisterModal}>
+                Créer un compte
+              </Button>
             </>
           )}
         </nav>
       </div>
     </motion.header>
+      <AuthModal
+        isOpen={isModalOpen}
+        onClose={closeModal}
+        mode={modalMode}
+        onSwitchToRegister={switchToRegister}
+        onSwitchToLogin={switchToLogin}
+      />
   );
 }

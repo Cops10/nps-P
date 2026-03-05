@@ -1,65 +1,40 @@
-"use client";
-
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
-import { getCourses } from "@/lib/api/courses";
-import { getDomains } from "@/lib/api/domains";
-import { CourseList } from "@/features/catalogue/CourseList";
-import { DomainFilterBar } from "@/features/catalogue/DomainFilterBar";
+import { Suspense } from "react";
+import { CataloguePageClient } from "./CataloguePageClient";
 
 export default function CataloguePage() {
-  const [selectedDomainIds, setSelectedDomainIds] = useState<string[]>([]);
+  return (
+    <Suspense fallback={<CataloguePageSkeleton />}>
+      <CataloguePageClient />
+    </Suspense>
+  );
+}
 
-  const {
-    data: courses = [],
-    isLoading: isLoadingCourses,
-    error,
-  } = useQuery({
-    queryKey: ["courses"],
-    queryFn: getCourses,
-  });
-
-  const {
-    data: domains = [],
-    isLoading: isLoadingDomains,
-  } = useQuery({
-    queryKey: ["domains"],
-    queryFn: getDomains,
-  });
-
-  const filteredCourses = useMemo(() => {
-    if (!selectedDomainIds.length) return courses;
-    return courses.filter((course) =>
-      course.domains?.some((d) => selectedDomainIds.includes(d.id))
-    );
-  }, [courses, selectedDomainIds]);
-
+function CataloguePageSkeleton() {
   return (
     <div className="space-y-8">
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-      >
-        <h1 className="text-3xl font-bold text-slate-900">Catalogue</h1>
-        <p className="mt-2 text-slate-600">
-          Découvrez les formations gratuites et payantes.
-        </p>
-      </motion.div>
-
-      <DomainFilterBar
-        domains={domains}
-        selectedIds={selectedDomainIds}
-        onChange={setSelectedDomainIds}
-        isLoading={isLoadingDomains}
-      />
-
-      <CourseList
-        courses={filteredCourses}
-        isLoading={isLoadingCourses}
-        error={error}
-      />
+      <div className="space-y-4">
+        <div className="h-8 bg-slate-200 rounded w-32 animate-pulse"></div>
+        <div className="h-4 bg-slate-200 rounded w-64 animate-pulse"></div>
+      </div>
+      
+      <div className="flex gap-2">
+        {[1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="h-8 bg-slate-200 rounded w-20 animate-pulse"></div>
+        ))}
+      </div>
+      
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <div key={i} className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+            <div className="h-32 bg-slate-200 rounded animate-pulse"></div>
+            <div className="space-y-2">
+              <div className="h-4 bg-slate-200 rounded w-3/4 animate-pulse"></div>
+              <div className="h-3 bg-slate-200 rounded w-full animate-pulse"></div>
+              <div className="h-3 bg-slate-200 rounded w-2/3 animate-pulse"></div>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

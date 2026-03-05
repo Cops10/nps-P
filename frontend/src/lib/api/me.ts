@@ -1,4 +1,9 @@
 import { apiClient } from "./client";
+import type { AuthUser } from "../types/user";
+
+export async function getCurrentUser(): Promise<AuthUser> {
+  return apiClient<AuthUser>("/auth/me");
+}
 
 export interface CreatorProfile {
   id: string;

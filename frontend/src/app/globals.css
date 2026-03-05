@@ -4,20 +4,14 @@
 
 @layer base {
   :root {
-    --foreground: 222.2 84% 4.9%;
-    --background: 210 40% 98%;
-    --brand: 173 80% 40%;
-    --radius: 0.75rem;
-  }
-
-  .dark {
     --foreground: 210 40% 98%;
     --background: 222.2 84% 4.9%;
     --brand: 173 80% 50%;
+    --radius: 0.75rem;
   }
 
   * {
-    @apply border-slate-200;
+    @apply border-gray-800;
   }
 
   html {
@@ -25,12 +19,12 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-black text-white antialiased;
   }
 
-  /* Smooth focus rings */
+  /* Smooth focus rings for dark mode */
   *:focus-visible {
-    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white;
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-black;
   }
 }
 
@@ -40,10 +34,30 @@
   }
 
   .glass {
-    @apply bg-white/80 backdrop-blur-xl;
+    @apply bg-black/80 backdrop-blur-xl;
   }
 
   .glass-dark {
-    @apply bg-slate-900/80 backdrop-blur-xl;
+    @apply bg-black/80 backdrop-blur-xl;
+  }
+
+  .card-dark {
+    @apply bg-gray-900 border-gray-800 text-white;
+  }
+
+  .input-dark {
+    @apply bg-gray-900 border-gray-700 text-white placeholder-gray-400;
+  }
+
+  .text-secondary {
+    @apply text-gray-300;
+  }
+
+  .text-muted {
+    @apply text-gray-400;
+  }
+
+  .border-dark {
+    @apply border-gray-800;
   }
 }

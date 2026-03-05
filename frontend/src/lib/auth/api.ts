@@ -34,7 +34,10 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   }
 }
 
-export function logout(): void {
+export async function logout(): Promise<void> {
   clearToken();
-  window.location.href = "/login";
+  // Utiliser Next.js router au lieu de window.location
+  if (typeof window !== 'undefined') {
+    window.location.href = "/";
+  }
 }

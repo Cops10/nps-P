@@ -26,8 +26,8 @@ export interface UserProfile {
 export interface UpdateUserPayload {
   firstName?: string;
   lastName?: string;
-  bio?: string;
-  avatarUrl?: string;
+  bio?: string | null;
+  avatarUrl?: string | null;
 }
 
 /** Réponse login / register */

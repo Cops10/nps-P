@@ -6,6 +6,8 @@ function getToken(): string | null {
   return localStorage.getItem("access_token");
 }
 
+import { ErrorHandler } from "@/lib/error/handler";
+
 export async function apiClient<T>(
   path: string,
   options: RequestInit = {}
@@ -25,14 +27,18 @@ export async function apiClient<T>(
   if (res.status === 401) {
     if (typeof window !== "undefined") {
       localStorage.removeItem("access_token");
-      if (token) window.location.href = "/login";
+      if (token) window.location.href = "/?auth=login";
     }
-    throw new Error("Non autorisé");
+    throw new Error("401 - Non autorisé");
   }
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ message: res.statusText }));
-    throw new Error(err.message ?? `Erreur ${res.status}`);
+    try {
+      const err = await res.json();
+      throw new Error(`${res.status} - ${err.message || res.statusText}`);
+    } catch {
+      throw new Error(`${res.status} - ${res.statusText}`);
+    }
   }
 
   if (res.status === 204) return undefined as T;

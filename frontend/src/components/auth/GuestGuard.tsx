@@ -1,38 +1,60 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import { getToken } from "@/lib/auth/token";
-import { getCurrentUser } from "@/lib/auth/api";
 import { Spinner } from "@/components/ui/Spinner";
+import { useNavigation } from "@/lib/navigation";
+
+interface GuestGuardProps {
+  children: React.ReactNode;
+  fallback?: React.ReactNode;
+  redirectTo?: string;
+}
 
 /** Redirige vers /hub si l'utilisateur est déjà authentifié (login, register, landing). */
-export function GuestGuard({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  const [checking, setChecking] = useState(true);
+export function GuestGuard({ 
+  children, 
+  fallback = <LoadingFallback />,
+  redirectTo = "/hub"
+}: GuestGuardProps) {
+  const { replace } = useNavigation();
+  const [isLoading, setIsLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
-    if (!getToken()) {
-      setChecking(false);
-      return;
-    }
-    getCurrentUser()
-      .then((user) => {
-        if (user) {
-          router.replace("/hub");
-        }
-      })
-      .finally(() => setChecking(false));
-  }, [router]);
+    // Vérifier l'authentification côté client
+    const checkAuth = () => {
+      const token = getToken();
+      const authenticated = !!token;
+      setIsAuthenticated(authenticated);
+      setIsLoading(false);
+    };
 
-  if (checking) {
-    return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
-        <Spinner className="h-8 w-8 text-brand-500" />
-        <p className="text-sm text-slate-500">Chargement…</p>
-      </div>
-    );
+    checkAuth();
+  }, []);
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      replace(redirectTo);
+    }
+  }, [isLoading, isAuthenticated, redirectTo, replace]);
+
+  if (isLoading) {
+    return fallback;
+  }
+
+  if (isAuthenticated) {
+    return null; // Redirection en cours
   }
 
   return <>{children}</>;
+}
+
+function LoadingFallback() {
+  return (
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
+      <Spinner className="h-8 w-8 text-brand-500" />
+      <p className="text-sm text-slate-500">Chargement...</p>
+    </div>
+  );
 }

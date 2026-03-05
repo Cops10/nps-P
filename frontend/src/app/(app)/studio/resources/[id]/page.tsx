@@ -52,7 +52,7 @@ export default function EditResourcePage({
 
   useEffect(() => {
     if (!getToken()) {
-      router.replace("/login");
+      router.replace("/?auth=login");
       return;
     }
     getCurrentUser().then((u) => {

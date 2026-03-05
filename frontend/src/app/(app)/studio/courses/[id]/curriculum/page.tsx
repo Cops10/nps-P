@@ -41,8 +41,11 @@ export default function CurriculumPage({
   const id = params.id;
 
   useEffect(() => {
+      // Redirect unauthenticated users to root with auth query
+      // so modal opens
+      
     if (!getToken()) {
-      router.replace("/login");
+        router.replace("/?auth=login");
       return;
     }
     getCurrentUser().then((u) => {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const AUTH_ROUTES = ["/login", "/register"];
+const AUTH_ROUTES: string[] = [];
 
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;

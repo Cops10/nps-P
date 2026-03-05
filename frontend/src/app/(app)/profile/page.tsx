@@ -9,6 +9,7 @@ import { getCurrentUser } from "@/lib/auth/api";
 import { getUser } from "@/lib/api/users";
 import { getCreatorProfile, getUniversityProfile } from "@/lib/api/me";
 import type { AuthUser } from "@/lib/types/user";
+import { queryKeys } from "@/lib/query/keys";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
 import { ProfileForm } from "@/features/profile/ProfileForm";
@@ -24,7 +25,7 @@ export default function MyProfilePage() {
 
   useEffect(() => {
     if (!getToken()) {
-      router.replace("/login");
+      router.replace("/?auth=login");
       return;
     }
     getCurrentUser().then((u) => setAuthUser(u ?? null));
@@ -36,32 +37,33 @@ export default function MyProfilePage() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ["user", authUser?.userId],
+    queryKey: queryKeys.users.byId(authUser?.userId || ''),
     queryFn: () => getUser(authUser!.userId),
     enabled: !!authUser?.userId,
   });
 
   const { data: creatorProfile } = useQuery({
-    queryKey: ["creatorProfile", authUser?.userId],
+    queryKey: queryKeys.profiles.creator(authUser?.userId || ''),
     queryFn: getCreatorProfile,
     enabled: !!authUser,
   });
 
   const { data: universityProfile } = useQuery({
-    queryKey: ["universityProfile", authUser?.userId],
+    queryKey: queryKeys.profiles.university(authUser?.userId || ''),
     queryFn: getUniversityProfile,
     enabled: !!authUser,
   });
 
   function handleSuccess() {
-    queryClient.invalidateQueries({ queryKey: ["user", authUser?.userId] });
+    queryClient.invalidateQueries({ queryKey: queryKeys.users.byId(authUser?.userId || '') });
   }
 
   function handleProfileCreated() {
-    queryClient.invalidateQueries({ queryKey: ["user", authUser?.userId] });
-    queryClient.invalidateQueries({ queryKey: ["creatorProfile", authUser?.userId] });
-    queryClient.invalidateQueries({ queryKey: ["universityProfile", authUser?.userId] });
-    window.location.reload();
+    queryClient.invalidateQueries({ queryKey: queryKeys.users.byId(authUser?.userId || '') });
+    queryClient.invalidateQueries({ queryKey: queryKeys.profiles.creator(authUser?.userId || '') });
+    queryClient.invalidateQueries({ queryKey: queryKeys.profiles.university(authUser?.userId || '') });
+    // Utiliser router.refresh au lieu de window.location.reload
+    router.refresh();
   }
 
   const showBecomeCreator =

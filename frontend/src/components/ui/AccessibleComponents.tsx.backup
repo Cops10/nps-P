@@ -1,0 +1,646 @@
+"use client";
+
+import React, { useRef, useEffect, useState, ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+/**
+ * Composant SkipLink amélioré pour l'accessibilité
+ */
+interface SkipLinkProps {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}
+
+export function SkipLink({ href, children, className = "" }: SkipLinkProps) {
+  return (
+    <a
+      href={href}
+      className={`
+        sr-only
+        focus:not-sr-only
+        focus:absolute
+        focus:top-4
+        focus:left-4
+        z-50
+        bg-brand-600
+        text-white
+        px-4
+        py-2
+        rounded-md
+        font-medium
+        transition-all
+        duration-200
+        ${className}
+      `}
+      onClick={(e) => {
+        e.preventDefault();
+        const element = document.querySelector(href);
+        if (element) {
+          element.setAttribute("tabindex", "-1");
+          element.focus();
+          element.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
+/**
+ * Composant LiveRegion pour les annonces screen reader
+ */
+interface LiveRegionProps {
+  politeness?: "polite" | "assertive" | "off";
+  children: ReactNode;
+  className?: string;
+}
+
+export function LiveRegion({ 
+  politeness = "polite", 
+  children, 
+  className = "" 
+}: LiveRegionProps) {
+  const [announcement, setAnnouncement] = useState<string>("");
+  const previousAnnouncement = useRef<string>("");
+
+  // Méthode pour annoncer un message
+  const announce = (message: string) => {
+    if (message !== previousAnnouncement.current) {
+      setAnnouncement(message);
+      previousAnnouncement.current = message;
+      
+      // Effacer l'annonce après un délai
+      setTimeout(() => {
+        setAnnouncement("");
+      }, 1000);
+    }
+  };
+
+  return (
+    <div
+      aria-live={politeness}
+      aria-atomic="true"
+      className={`sr-only ${className}`}
+      role="status"
+    >
+      {announcement}
+    </div>
+  );
+}
+
+/**
+ * Hook pour utiliser les annonces screen reader
+ */
+export function useScreenReader() {
+  const announce = (message: string) => {
+    const element = document.createElement("div");
+    element.setAttribute("aria-live", "polite");
+    element.setAttribute("aria-atomic", "true");
+    element.className = "sr-only";
+    element.textContent = message;
+    
+    document.body.appendChild(element);
+    
+    setTimeout(() => {
+      document.body.removeChild(element);
+    }, 1000);
+  };
+
+  return { announce };
+}
+
+/**
+ * Composant FocusTrap pour les modales
+ */
+interface FocusTrapProps {
+  children: ReactNode;
+  isActive: boolean;
+  onEscape?: () => void;
+}
+
+export function FocusTrap({ children, isActive, onEscape }: FocusTrapProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!isActive || !containerRef.current) return;
+
+    const container = containerRef.current;
+    const focusableElements = container.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    ) as NodeListOf<HTMLElement>;
+
+    // Sauvegarder l'élément focusé précédent
+    previousFocusRef.current = document.activeElement as HTMLElement;
+
+    // Focuser le premier élément
+    if (focusableElements.length > 0) {
+      focusableElements[0].focus();
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && onEscape) {
+        onEscape();
+      }
+      
+      if (e.key === "Tab") {
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+
+        if (e.shiftKey) {
+          // Shift + Tab : navigation arrière
+          if (document.activeElement === firstElement) {
+            e.preventDefault();
+            lastElement.focus();
+          }
+        } else {
+          // Tab : navigation avant
+          if (document.activeElement === lastElement) {
+            e.preventDefault();
+            firstElement.focus();
+          }
+        }
+      }
+    };
+
+    container.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      container.removeEventListener("keydown", handleKeyDown);
+      
+      // Restaurer le focus précédent
+      if (previousFocusRef.current) {
+        previousFocusRef.current.focus();
+      }
+    };
+  }, [isActive, onEscape]);
+
+  return (
+    <div ref={containerRef} className="contents">
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Hook pour la gestion du focus visible
+ */
+export function useFocusManagement() {
+  const [focusedIndex, setFocusedIndex] = useState(0);
+
+  const focusNext = (maxIndex: number) => {
+    setFocusedIndex(prev => (prev + 1) % (maxIndex + 1));
+  };
+
+  const focusPrevious = (maxIndex: number) => {
+    setFocusedIndex(prev => (prev - 1 + (maxIndex + 1)) % (maxIndex + 1));
+  };
+
+  const focusFirst = () => {
+    setFocusedIndex(0);
+  };
+
+  const focusLast = (maxIndex: number) => {
+    setFocusedIndex(maxIndex);
+  };
+
+  return {
+    focusedIndex,
+    setFocusedIndex,
+    focusNext,
+    focusPrevious,
+    focusFirst,
+    focusLast,
+  };
+}
+
+/**
+ * Hook pour détecter les préférences d'accessibilité
+ */
+export function useAccessibilityPreferences() {
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [prefersHighContrast, setPrefersHighContrast] = useState(false);
+
+  useEffect(() => {
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const contrastQuery = window.matchMedia("(prefers-contrast: high)");
+
+    setPrefersReducedMotion(motionQuery.matches);
+    setPrefersHighContrast(contrastQuery.matches);
+
+    const handleMotionChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    const handleContrastChange = (e: MediaQueryListEvent) => setPrefersHighContrast(e.matches);
+
+    motionQuery.addEventListener("change", handleMotionChange);
+    contrastQuery.addEventListener("change", handleContrastChange);
+
+    return () => {
+      motionQuery.removeEventListener("change", handleMotionChange);
+      contrastQuery.removeEventListener("change", handleContrastChange);
+    };
+  }, []);
+
+  return {
+    prefersReducedMotion,
+    prefersHighContrast,
+  };
+}
+
+// Composant Button accessible existant (amélioré)
+export function AccessibleButton({
+  children,
+  variant = "primary",
+  size = "md",
+  disabled = false,
+  className,
+  ...props
+}: {
+  children: ReactNode;
+  variant?: "primary" | "secondary" | "ghost";
+  size?: "sm" | "md" | "lg";
+  disabled?: boolean;
+  className?: string;
+  [key: string]: any;
+}) {
+  return (
+    <button
+      className={cn(
+        "inline-flex items-center justify-center rounded-md font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed",
+        {
+          "bg-brand-600 text-white hover:bg-brand-700 focus:ring-brand-500": variant === "primary",
+          "bg-slate-100 text-slate-900 hover:bg-slate-200 focus:ring-slate-500": variant === "secondary",
+          "text-slate-700 hover:bg-slate-100 focus:ring-slate-500": variant === "ghost",
+        },
+        {
+          "h-8 px-3 text-sm": size === "sm",
+          "h-10 px-4 py-2": size === "md",
+          "h-12 px-6 text-base": size === "lg",
+        },
+        className
+      )}
+      disabled={disabled}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+  disabled = false,
+  loading = false,
+  ariaLabel,
+  ariaDescribedBy,
+  onClick,
+  className,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "destructive";
+  size?: "sm" | "md" | "lg";
+  loading?: boolean;
+  ariaLabel?: string;
+  ariaDescribedBy?: string;
+}) {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // Focus management pour le loading state
+  useEffect(() => {
+    if (loading && buttonRef.current) {
+      buttonRef.current.focus();
+    }
+  }, [loading]);
+
+  const variantClasses = {
+    primary: "bg-brand-500 text-white hover:bg-brand-600 focus:ring-2 focus:ring-brand-500 focus:ring-offset-2",
+    secondary: "bg-slate-600 text-white hover:bg-slate-700 focus:ring-2 focus:ring-slate-500 focus:ring-offset-2",
+    outline: "border-2 border-slate-300 text-slate-700 hover:bg-slate-50 focus:ring-2 focus:ring-slate-500 focus:ring-offset-2",
+    ghost: "text-slate-600 hover:bg-slate-100 focus:ring-2 focus:ring-slate-500 focus:ring-offset-2",
+    destructive: "bg-red-500 text-white hover:bg-red-600 focus:ring-2 focus:ring-red-500 focus:ring-offset-2",
+  };
+
+  const sizeClasses = {
+    sm: "px-3 py-1.5 text-sm",
+    md: "px-4 py-2 text-base",
+    lg: "px-6 py-3 text-lg",
+  };
+
+  return (
+    <button
+      ref={buttonRef}
+      className={cn(
+        "inline-flex items-center justify-center rounded-md font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
+        variantClasses[variant],
+        sizeClasses[size],
+        className
+      )}
+      disabled={disabled || loading}
+      aria-label={ariaLabel}
+      aria-describedby={ariaDescribedBy}
+      aria-busy={loading}
+      onClick={onClick}
+      {...props}
+    >
+      {loading && (
+        <span className="mr-2" aria-hidden="true">
+          <div className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full" />
+        </span>
+      )}
+      {children}
+    </button>
+  );
+}
+
+// Composant Input accessible
+export function AccessibleInput({
+  label,
+  error,
+  hint,
+  required = false,
+  className,
+  ...props
+}: React.InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  error?: string;
+  hint?: string;
+  required?: boolean;
+}) {
+  const inputId = React.useId();
+  const errorId = React.useId();
+  const hintId = React.useId();
+
+  const describedBy = [
+    hint ? hintId : undefined,
+    error ? errorId : undefined,
+  ].filter(Boolean).join(" ");
+
+  return (
+    <div className="space-y-1">
+      <label
+        htmlFor={inputId}
+        className="block text-sm font-medium text-slate-700"
+      >
+        {label}
+        {required && (
+          <span className="text-red-500 ml-1" aria-label="Champ obligatoire">
+            *
+          </span>
+        )}
+      </label>
+      
+      {hint && (
+        <p id={hintId} className="text-sm text-slate-500">
+          {hint}
+        </p>
+      )}
+
+      <input
+        id={inputId}
+        className={cn(
+          "block w-full rounded-md border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500 sm:text-sm disabled:bg-slate-100 disabled:cursor-not-allowed",
+          error && "border-red-300 text-red-900 placeholder-red-300 focus:border-red-500 focus:ring-red-500",
+          className
+        )}
+        aria-invalid={error ? "true" : "false"}
+        aria-describedby={describedBy}
+        aria-required={required}
+        {...props}
+      />
+
+      {error && (
+        <p id={errorId} className="text-sm text-red-600" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Composant Link accessible
+export function AccessibleLink({
+  children,
+  href,
+  external = false,
+  ariaLabel,
+  className,
+  ...props
+}: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
+  href: string;
+  external?: boolean;
+  ariaLabel?: string;
+}) {
+  return (
+    <a
+      href={href}
+      className={cn(
+        "text-brand-600 hover:text-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 rounded",
+        className
+      )}
+      aria-label={ariaLabel}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
+      {...props}
+    >
+      {children}
+      {external && (
+        <span className="sr-only">(ouvre dans une nouvelle fenêtre)</span>
+      )}
+    </a>
+  );
+}
+
+// Composant Modal accessible
+export function AccessibleModal({
+  isOpen,
+  onClose,
+  title,
+  children,
+  className,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const modalRef = useRef<HTMLDivElement>(null);
+  const titleId = React.useId();
+
+  // Focus trap
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const modal = modalRef.current;
+    if (!modal) return;
+
+    const focusableElements = modal.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+    const firstElement = focusableElements[0] as HTMLElement;
+    const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement;
+
+    const handleTabKey = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+
+      if (e.shiftKey) {
+        if (document.activeElement === firstElement) {
+          lastElement.focus();
+          e.preventDefault();
+        }
+      } else {
+        if (document.activeElement === lastElement) {
+          firstElement.focus();
+          e.preventDefault();
+        }
+      }
+    };
+
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+
+    firstElement?.focus();
+
+    modal.addEventListener("keydown", handleTabKey);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      modal.removeEventListener("keydown", handleTabKey);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isOpen, onClose]);
+
+  // Body scroll lock
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "unset";
+    }
+
+    return () => {
+      document.body.style.overflow = "unset";
+    };
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto">
+      <div className="flex min-h-full items-center justify-center p-4">
+        {/* Overlay */}
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+
+        {/* Modal */}
+        <div
+          ref={modalRef}
+          className={cn(
+            "relative bg-white rounded-lg shadow-xl max-w-md w-full p-6",
+            className
+          )}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+        >
+          {/* Close button */}
+          <button
+            onClick={onClose}
+            className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500 rounded"
+            aria-label="Fermer la modale"
+          >
+            ×
+          </button>
+
+          {/* Title */}
+          <h2 id={titleId} className="text-lg font-semibold text-slate-900 mb-4">
+            {title}
+          </h2>
+
+          {/* Content */}
+          <div>{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Composant SkipLink pour navigation clavier
+export function SkipLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a
+      href={href}
+      className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-brand-600 text-white px-4 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 z-50"
+    >
+      {children}
+    </a>
+  );
+}
+
+// Composant Live Region pour les annonces screen reader
+export function LiveRegion({ 
+  politeness = "polite", 
+  children 
+}: { 
+  politeness?: "polite" | "assertive" | "off"; 
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      aria-live={politeness}
+      aria-atomic="true"
+      className="sr-only"
+    >
+      {children}
+    </div>
+  );
+}
+
+// Hook pour la navigation clavier
+export function useKeyboardNavigation(
+  items: HTMLElement[],
+  options?: {
+    loop?: boolean;
+    orientation?: "horizontal" | "vertical";
+  }
+) {
+  const { loop = true, orientation = "vertical" } = options || {};
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    const currentIndex = items.findIndex(item => item === document.activeElement);
+    if (currentIndex === -1) return;
+
+    let nextIndex = currentIndex;
+
+    switch (e.key) {
+      case "ArrowDown":
+      case "ArrowRight":
+        e.preventDefault();
+        nextIndex = currentIndex < items.length - 1 ? currentIndex + 1 : (loop ? 0 : currentIndex);
+        break;
+      case "ArrowUp":
+      case "ArrowLeft":
+        e.preventDefault();
+        nextIndex = currentIndex > 0 ? currentIndex - 1 : (loop ? items.length - 1 : currentIndex);
+        break;
+      case "Home":
+        e.preventDefault();
+        nextIndex = 0;
+        break;
+      case "End":
+        e.preventDefault();
+        nextIndex = items.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    items[nextIndex]?.focus();
+  };
+
+  return { handleKeyDown };
+}

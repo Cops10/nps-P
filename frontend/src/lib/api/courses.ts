@@ -7,8 +7,9 @@ import type {
   UpdateCoursePayload,
 } from "@/lib/types/course";
 
-export async function getCourses(): Promise<CourseListItem[]> {
-  return apiClient<CourseListItem[]>("/courses");
+export async function getCourses(filters?: string): Promise<CourseListItem[]> {
+  const url = filters ? `/courses?filters=${filters}` : "/courses";
+  return apiClient<CourseListItem[]>(url);
 }
 
 export async function getMyCourses(): Promise<CourseListItem[]> {
@@ -21,6 +22,10 @@ export async function getMyCourse(id: string): Promise<CourseDetail> {
 
 export async function getCourse(id: string): Promise<CourseDetail> {
   return apiClient<CourseDetail>(`/courses/${id}`);
+}
+
+export async function enrollInCourse(courseId: string): Promise<void> {
+  await apiClient(`/courses/${courseId}/enroll`, { method: "POST" });
 }
 
 export async function getCourseResources(

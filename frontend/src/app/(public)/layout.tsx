@@ -1,4 +1,8 @@
-import { AuthHeader } from "@/components/layout/AuthHeader";
+import { SimpleHeader } from "@/components/layout/SimpleHeader";
+import { QueryProvider } from "@/components/providers/QueryProvider";
+import { AuthProvider } from "@/components/providers/AuthProvider";
+import { AdvancedToaster } from "@/components/ui/AdvancedToast";
+import { AuthModalController } from "@/components/auth/AuthModalController";
 
 export default function PublicLayout({
   children,
@@ -6,9 +10,13 @@ export default function PublicLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
-      <AuthHeader />
-      <main className="min-h-[calc(100vh-3.5rem)]">{children}</main>
-    </>
+    <QueryProvider>
+      <AuthProvider>
+        <SimpleHeader />
+        <AuthModalController />
+        <main className="min-h-screen">{children}</main>
+        <AdvancedToaster />
+      </AuthProvider>
+    </QueryProvider>
   );
 }

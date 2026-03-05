@@ -44,10 +44,10 @@ export default function HubPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
       >
-        <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">
+        <h1 className="text-3xl font-bold text-white sm:text-4xl">
           Mon espace
         </h1>
-        <p className="mt-2 text-slate-600">
+        <p className="mt-2 text-gray-300">
           Bienvenue. Choisissez une destination selon votre rôle.
         </p>
       </motion.div>
@@ -63,7 +63,7 @@ export default function HubPage() {
             <Link href={card.href}>
               <Card hover className="h-full">
                 <CardTitle className="mb-3">{card.title}</CardTitle>
-                <p className="mb-6 text-sm text-slate-600 leading-relaxed">
+                <p className="mb-6 text-sm text-gray-300 leading-relaxed">
                   {card.description}
                 </p>
                 <Button variant="outline" size="sm">
@@ -79,7 +79,7 @@ export default function HubPage() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.4 }}
-        className="text-sm text-slate-500"
+        className="text-sm text-gray-400"
       >
         Catalogue, Mes parcours et Studio sont disponibles.
       </motion.p>
